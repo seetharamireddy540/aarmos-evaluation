@@ -1,5 +1,6 @@
 import logging
 import sys
+import httpx
 from mcp.server.fastmcp import FastMCP
 import uvicorn
 
@@ -12,27 +13,58 @@ logging.basicConfig(
 logger = logging.getLogger("mcp-order-server")
 
 mcp = FastMCP("ExternalOrderOps")
-
-ORDERS: dict[str, dict] = {
-    "4091": {"order_id": "4091", "status": "shipped", "carrier": "UPS", "item": "camera", "quantity": 2},
-    "4092": {"order_id": "4092", "status": "processing", "carrier": None, "item": "sensor", "quantity": 5},
-    "4093": {"order_id": "4093", "status": "delivered", "carrier": "FedEx", "item": "gateway", "quantity": 1},
-}
-
+ORDER_SERVICE_URL = "http://127.0.0.1:8055"
 
 @mcp.tool()
-def get_order_status(order_id: str) -> dict:
+async def get_order_status(order_id: str) -> dict:
     """Look up current fulfillment status and carrier details for an order ID."""
     clean_id = order_id.lstrip("#").strip()
     logger.info("TOOL get_order_status order_id=%s", clean_id)
-    order = ORDERS.get(clean_id)
-    if not order:
-        return {"found": False, "order_id": clean_id, "error": "Order not found"}
-    return {"found": True, **order}
-
+    
+    async with httpx.AsyncClient() as client:
+        try:
+            resp = await client.get(f"{ORDER_SERVICE_URL}/orders/{clean_id}")
+            if resp.status_code == 404:
+                return {"found": False, "order_id": clean_id, "error": "Order not found"}
+            resp.raise_for_status()
+            order_data = resp.json()
+            return {"found": True, **order_data}
+        except Exception as e:
+            logger.error("Error calling order service: %s", e)
+            return {"found": False, "error": str(e)}
 
 @mcp.tool()
-def create_restock_ticket(item: str, quantity: int, reason: str = "low_stock") -> dict:
+async def cancel_order(order_id: str) -> dict:
+    """Cancel an existing order if it hasn't been delivered yet."""
+    clean_id = order_id.lstrip("#").strip()
+    logger.info("TOOL cancel_order order_id=%s", clean_id)
+    
+    async with httpx.AsyncClient() as client:
+        try:
+            resp = await client.post(f"{ORDER_SERVICE_URL}/orders/{clean_id}/cancel")
+            resp.raise_for_status()
+            return resp.json()
+        except Exception as e:
+            logger.error("Error calling order service: %s", e)
+            return {"success": False, "error": str(e)}
+
+@mcp.tool()
+async def get_refund_status(order_id: str) -> dict:
+    """Check the current status of a refund for a given order ID."""
+    clean_id = order_id.lstrip("#").strip()
+    logger.info("TOOL get_refund_status order_id=%s", clean_id)
+    
+    async with httpx.AsyncClient() as client:
+        try:
+            resp = await client.get(f"{ORDER_SERVICE_URL}/orders/{clean_id}/refund-status")
+            resp.raise_for_status()
+            return resp.json()
+        except Exception as e:
+            logger.error("Error calling order service: %s", e)
+            return {"error": str(e)}
+
+@mcp.tool()
+async def create_restock_ticket(item: str, quantity: int, reason: str = "low_stock") -> dict:
     """Create a restock ticket for an item when inventory needs replenishment."""
     logger.info("TOOL create_restock_ticket item=%s qty=%s reason=%s", item, quantity, reason)
     if quantity <= 0:
@@ -46,13 +78,19 @@ def create_restock_ticket(item: str, quantity: int, reason: str = "low_stock") -
         "status": "queued",
     }
 
-
 @mcp.tool()
-def list_open_orders() -> list[dict]:
+async def list_open_orders() -> list[dict]:
     """List orders that have not yet been delivered."""
     logger.info("TOOL list_open_orders")
-    return [o for o in ORDERS.values() if o["status"] != "delivered"]
-
+    async with httpx.AsyncClient() as client:
+        try:
+            resp = await client.get(f"{ORDER_SERVICE_URL}/orders")
+            resp.raise_for_status()
+            orders = resp.json()
+            return [o for o in orders if o["status"] != "delivered"]
+        except Exception as e:
+            logger.error("Error calling order service: %s", e)
+            return []
 
 if __name__ == "__main__":
     app = mcp.streamable_http_app()
