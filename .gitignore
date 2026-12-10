@@ -1,6 +1,27 @@
+# Byte-compiled / been able to easily remove these
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+*.egg-info/
+.installed.cfg
+*.egg
+dist/
+build/
+
+# Virtual environments
 .venv/
-receipts.jsonl
+venv/
+ENV/
+env/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Project specific
+**/receipts.jsonl
