@@ -131,6 +131,10 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Service P (Inline Policy Gate)", lifespan=lifespan)
 
 
+@app.get("/health")
+async def health():
+    return {"status": "ok"}
+
 @app.api_route(
     "/proxy/{target_service}/{path:path}",
     methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
