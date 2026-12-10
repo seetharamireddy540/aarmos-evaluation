@@ -26,14 +26,11 @@ class AgentState(TypedDict):
 
 
 async def run_interactive_loop() -> None:
-    mcp_url = os.getenv(
-        "MCP_SERVER_URL",
-        "http://127.0.0.1:8000/proxy/mcp-server/mcp",
-    )
-    mcp_token = os.getenv("MCP_API_TOKEN", "dev-token")
-    ollama_model = os.getenv("OLLAMA_MODEL", "gemma4:26b-mlx")
-    ollama_base_url = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
-    thread_id = os.getenv("THREAD_ID", "session-1")
+    mcp_url = "http://127.0.0.1:8000/proxy/mcp-server/mcp"
+    mcp_token = "dev-token"
+    ollama_model = "gemma4:26b-mlx"
+    ollama_base_url = "http://127.0.0.1:11434"
+    thread_id = "session-1"
 
     logger.info("Connecting to MCP server at %s", mcp_url)
     mcp_client = MultiServerMCPClient(
