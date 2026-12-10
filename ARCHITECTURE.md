@@ -14,12 +14,46 @@ The system follows a hub-and-spoke model where all requests between services are
 2.  **Service Workflow**: An initiator service (`service-a`) triggers workflows that involve calling other services (`service-b`, `service-c`) through the `service-p` proxy.
 
 ```mermaid
+graph LR
+    subgraph "Intelligence Layer"
+        Agent[AI Agent<br/>LangGraph + ChatOllama]
+    end
+
+    subgraph "Gateway Layer"
+        ServiceP[Service P<br/>Proxy & Policy Gate]
+    end
+
+    subgraph "Tool Interface Layer"
+        MCP[MCP Server<br/>FastMCP]
+    end
+
+    subgraph "Business Logic Layer"
+        OrderService[Order Service<br/>FastAPI + In-Memory DB]
+    end
+
+    Agent -- "1. Tool Call (MCP Protocol)" --> ServiceP
+    ServiceP -- "2. HTTP Request" --> MCP
+    MCP -- "3. REST Call" --> OrderService
+```
+
+```mermaid
 graph TD
-    Agent[Agent] --> ServiceP[Service P: Proxy & Policy Gate]
-    ServiceA[Service A: Initiator] --> ServiceP
-    ServiceP --> MCP[MCP Server]
-    ServiceP --> ServiceB[Service B: Worker]
-    ServiceP --> ServiceC[Service C: Enrichment]
+    subgraph "Initiator"
+        ServiceA[Service A<br/>FastAPI]
+    end
+
+    subgraph "Central Gateway (Hub)"
+        ServiceP[Service P<br/>Policy Gate & Proxy]
+    end
+
+    subgraph "Target Workers"
+        ServiceB[Service B<br/>Worker]
+        ServiceC[Service C<br/>Enrichment]
+    end
+
+    ServiceA -- "Request via Proxy" --> ServiceP
+    ServiceP -- "Validated Dispatch" --> ServiceB
+    ServiceP -- "Validated Dispatch" --> ServiceC
 ```
 
 ## Component Details

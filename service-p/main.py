@@ -107,6 +107,9 @@ def evaluate_policy(
         if qty > 5:
             return "DENY", f"quantity_exceeds_policy_limit(qty={qty}, max=5)"
         return "ALLOW", "within_quantity_limit"
+    
+    if target_service == "service-a" and clean_path == "workflow" and method.upper() in {"GET", "POST"}:
+        return "ALLOW", "service_a_workflow_allowed"
 
     if target_service == "service-c" and clean_path == "enrich" and method == "GET":
         tag = query_params.get("tag", "default")
