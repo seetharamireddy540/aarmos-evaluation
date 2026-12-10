@@ -16,6 +16,34 @@ mcp = FastMCP("ExternalOrderOps")
 ORDER_SERVICE_URL = "http://127.0.0.1:8055"
 
 @mcp.tool()
+async def create_order(order_id: str, item: str, quantity: int, status: str = "pending") -> dict:
+    """Create a new order in the system."""
+    logger.info("TOOL create_order order_id=%s item=%s qty=%s", order_id, item, quantity)
+    async with httpx.AsyncClient() as client:
+        try:
+            payload = {"order_id": order_id, "item": item, "quantity": quantity, "status": status}
+            resp = await client.post(f"{ORDER_SERVICE_URL}/orders", json=payload)
+            resp.raise_for_status()
+            return resp.json()
+        except Exception as e:
+            logger.error("Error calling order service: %s", e)
+            return {"success": False, "error": str(e)}
+
+@mcp.tool()
+async def update_order(order_id: str, item: str, quantity: int, status: str = "pending") -> dict:
+    """Update an existing order's details."""
+    logger.info("TOOL update_order order_id=%s item=%s qty=%s", order_id, item, quantity)
+    async with httpx.AsyncClient() as client:
+        try:
+            payload = {"order_id": order_id, "item": item, "quantity": quantity, "status": status}
+            resp = await client.put(f"{ORDER_SERVICE_URL}/orders/{order_id}", json=payload)
+            resp.raise_for_status()
+            return resp.json()
+        except Exception as e:
+            logger.error("Error calling order service: %s", e)
+            return {"success": False, "error": str(e)}
+
+@mcp.tool()
 async def get_order_status(order_id: str) -> dict:
     """Look up current fulfillment status and carrier details for an order ID."""
     clean_id = order_id.lstrip("#").strip()
