@@ -33,7 +33,8 @@ graph LR
 
     Agent -- "1. Tool Call (MCP Protocol)" --> ServiceP
     ServiceP -- "2. HTTP Request" --> MCP
-    MCP -- "3. REST Call" --> OrderService
+    MCP -- "3. REST Call (via proxy)" --> ServiceP
+    ServiceP -- "4. Validated Dispatch" --> OrderService
 ```
 
 ```mermaid
@@ -103,3 +104,4 @@ This ensures that the audit log is immutable and any tampering can be detected b
 | `service-b` | 8002 | Worker |
 | `service-c` | 8003 | Enrichment |
 | `mcp-server` | 8050 | Tool Provider |
+| `order-service` | 8055 | Order REST API (accepts only proxy-forwarded calls) |

@@ -1,9 +1,23 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel
-from typing import Dict, List, Optional
+from typing import Dict, List
+import os
 import uvicorn
 
-app = FastAPI(title="Order Service")
+# Set REQUIRE_PROXY=false only where service-p is not deployed (the Docker Compose demo).
+REQUIRE_PROXY = os.environ.get("REQUIRE_PROXY", "true").lower() != "false"
+
+
+def verify_proxy(x_forwarded_by: str | None = Header(default=None)) -> None:
+    """Only accept requests that passed through the service-p policy gate."""
+    if REQUIRE_PROXY and x_forwarded_by != "service-p":
+        raise HTTPException(
+            status_code=403,
+            detail="Direct access forbidden; route requests through Service P",
+        )
+
+
+app = FastAPI(title="Order Service", dependencies=[Depends(verify_proxy)])
 
 # In-memory database
 class Order(BaseModel):
@@ -74,4 +88,4 @@ async def delete_order(order_id: str):
     return {"message": f"Order {order_id} deleted"}
 
 if __name__ == "__main__":
-    uvicorn.run(app, host="127.0.0.1", port=8055)
+    uvicorn.run(app, host=os.environ.get("ORDER_SERVICE_HOST", "127.0.0.1"), port=8055)

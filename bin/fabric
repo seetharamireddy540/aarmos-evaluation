@@ -1,0 +1,3 @@
+#!/bin/sh
+# Run the Aarmos Fabric policy assistant inside the aarmos container.
+cd "$(dirname "$0")/.." && exec docker compose exec -T aarmos fabric "$@"

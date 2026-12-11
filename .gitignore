@@ -25,3 +25,11 @@ Thumbs.db
 
 # Project specific
 **/receipts.jsonl
+
+# Secrets
+.env
+*.env
+
+# Docker demo: built Aarmos package and the demo's Aarmos workspace (identity, policy, records)
+aarmos-fabric/package/
+aarmos-workspace/

@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "profile": "structured-tool-http",
+  "actor": "demo-agent",
+  "intent": "Govern create_order on the order MCP server",
+  "approvalAuthority": "ram",
+  "staging": {
+    "server": "orders-mcp",
+    "tool": "create_order",
+    "endpoint": "http://127.0.0.1:8050/mcp",
+    "protocol": "mcp-http"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "tool": "create_order",
+  "action": { "id": "customer.order.create", "label": "Create a pending order for approved items" },
+  "resource": {
+    "fields": ["item", "status"],
+    "aliases": [
+      { "values": ["camera", "pending"], "canonicalResourceId": "camera-pending-orders" },
+      { "values": ["sensor", "pending"], "canonicalResourceId": "sensor-pending-orders" }
+    ]
+  }
+}

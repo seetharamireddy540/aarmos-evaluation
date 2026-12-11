@@ -1,0 +1,78 @@
+# Aarmos Fabric demo: agent -> (Aarmos) -> MCP server -> order-service, each in its own container.
+#
+# Aarmos listens on loopback only and calls plain-HTTP tools only on loopback, by design.
+# So aarmos, aarmos-gateway, mcp-server and agent share ONE network namespace (the "aarmos"
+# container's, like a Kubernetes pod): inside it, 127.0.0.1 is the same for all of them.
+# order-service is a normal, separate service on the compose network.
+#
+#   with Aarmos:    agent -> 127.0.0.1:7411 (aarmos-gateway) -> 127.0.0.1:8050 (mcp-server) -> order-service
+#   without Aarmos: agent -> 127.0.0.1:8050 (mcp-server) -> order-service
+#
+# See DEMO.md for the full walkthrough.
+name: aarmos-demo
+
+x-python: &python
+  image: aarmos-demo-python:latest
+  build:
+    context: .
+    dockerfile: docker/python.Dockerfile
+
+x-aarmos: &aarmos
+  image: aarmos-fabric:ef5b1385eb8c
+  build:
+    context: ./aarmos-fabric
+  environment:
+    PATH: /opt/aarmos/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+  volumes:
+    - ./aarmos-workspace:/workspace
+
+services:
+  order-service:
+    <<: *python
+    working_dir: /app/order-service
+    command: ["python", "main.py"]
+    environment:
+      ORDER_SERVICE_HOST: 0.0.0.0
+      REQUIRE_PROXY: "false"          # no service-p in this demo
+    ports:
+      - "127.0.0.1:18055:8055"        # so you can check orders from the Mac: curl localhost:18055/orders
+
+  # Holds the shared network and is where you run Aarmos setup commands (bin/aarmos, bin/fabric).
+  aarmos:
+    <<: *aarmos
+    entrypoint: ["tail", "-f", "/dev/null"]
+
+  mcp-server:
+    <<: *python
+    network_mode: "service:aarmos"
+    working_dir: /app/mcp_server
+    command: ["python", "server.py"]
+    environment:
+      ORDER_SERVICE_URL: http://order-service:8055
+    depends_on: [aarmos, order-service]
+
+  # The Aarmos agent address on 127.0.0.1:7411. Start only after a policy is active.
+  aarmos-gateway:
+    <<: *aarmos
+    profiles: ["governed"]
+    network_mode: "service:aarmos"
+    entrypoint: ["aarmos.mjs", "agent-address", "serve"]
+    depends_on: [aarmos, mcp-server]
+
+  # Interactive agent: docker compose run --rm agent
+  agent:
+    <<: *python
+    profiles: ["agent"]
+    network_mode: "service:aarmos"
+    working_dir: /app/agent
+    command: ["python", "main.py"]
+    stdin_open: true
+    tty: true
+    env_file:
+      - path: ./agent/docker.env      # AARMOS_AGENT_CREDENTIAL for the container workspace
+        required: false
+    environment:
+      MCP_URL: ${MCP_URL:-http://127.0.0.1:7411/mcp}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-gemma4:26b-mlx}
+    depends_on: [aarmos, mcp-server]
